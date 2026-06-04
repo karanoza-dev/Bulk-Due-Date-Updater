@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moxo Bulk Due Date Updater</title>
+  <link rel="icon" type="image/svg+xml" href="./iconmoxo.png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header-section">
+      <img src="https://cdn.prod.website-files.com/612ecbcc615e87b0b9b38524/660b7a404557a808e9e9b78d_moxo-logo.svg" 
+           alt="Moxo" class="moxo-logo">
+      <h2>Bulk Due Date Updater</h2>
+      <p>Update due dates for multiple workspaces to push overdue flows to the future</p>
+    </div>
+
+    <!-- Step 1: Credentials -->
+    <div class="card">
+      <div class="card-header">
+        <h5><i class="fas fa-key me-2"></i>API Credentials</h5>
+        <span class="status-badge status-info">Step 1</span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Domain <span class="required">*</span></label>
+            <input type="text" class="form-input" id="domain" value="https://your-org.moxo.com" placeholder="https://your-org.moxo.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Org ID <span class="required">*</span></label>
+            <input type="text" class="form-input" id="orgId" placeholder="Enter Org ID">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Client ID <span class="required">*</span></label>
+            <input type="text" class="form-input" id="clientId" placeholder="Enter Client ID">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Client Secret <span class="required">*</span></label>
+            <input type="password" class="form-input" id="clientSecret" placeholder="Enter Client Secret">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">User Email <span class="required">*</span></label>
+            <input type="email" class="form-input" id="email" placeholder="admin@example.com">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="connectAndFetch()" id="connectBtn" style="margin-top: 1rem;">
+          <i class="fas fa-plug me-2"></i>Connect
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Binder IDs & Due Date -->
+    <div class="card" id="step2Card" style="display:none;">
+      <div class="card-header">
+        <h5><i class="fas fa-calendar me-2"></i>Binder IDs & Due Date</h5>
+        <span class="status-badge status-info">Step 2</span>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Binder IDs <span class="required">*</span></label>
+          <textarea class="form-textarea" id="binderIds" placeholder="Paste one binder ID per line...&#10;B6GKrRuVGWDCyRE8U3gIbN2&#10;BRKpmVIz3ZoCiNzu6nuh6tC"></textarea>
+          <small style="color: var(--text-secondary);">One ID per line or comma-separated</small>
+        </div>
+
+        <div class="upload-area" id="fileUpload" style="margin-top: 1rem;">
+          <input type="file" id="binderFile" accept=".csv,.txt" style="display:none" onchange="handleFileUpload(event)">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <h6>Drop CSV/TXT file here or click to browse</h6>
+          <small style="color: var(--text-secondary);">File should contain one binder ID per row</small>
+        </div>
+
+        <div class="form-grid" style="margin-top: 1.5rem;">
+          <div class="form-group">
+            <label class="form-label">New Due Date</label>
+            <input type="date" class="form-input" id="dueDate" value="2030-12-31">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Timestamp Preview</label>
+            <input type="text" class="form-input" id="timestampPreview" readonly style="background: #F3F4F6;">
+          </div>
+        </div>
+
+        <div class="alert alert-info">
+          <i class="fas fa-info-circle me-2"></i>
+          This will set the due date for ALL listed binders to the selected date. Workspaces with this future date will no longer appear as overdue.
+        </div>
+
+        <div class="button-row">
+          <button class="btn btn-primary" onclick="startUpdate()" id="startBtn">
+            <i class="fas fa-play me-2"></i>Start Update
+          </button>
+          <button class="btn btn-outline" onclick="loadSampleBinders()">
+            <i class="fas fa-flask me-2"></i>Load Sample IDs
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Results -->
+    <div class="card" id="step3Card" style="display:none;">
+      <div class="card-header">
+        <h5><i class="fas fa-chart-bar me-2"></i>Update Results</h5>
+        <button class="btn btn-outline btn-sm" onclick="resetAll()">
+          <i class="fas fa-redo me-1"></i>Start Over
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value text-success" id="statSuccess">0</div>
+            <div class="stat-label">Updated</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value text-danger" id="statFailed">0</div>
+            <div class="stat-label">Failed</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value text-accent" id="statProgress">0%</div>
+            <div class="stat-label">Progress</div>
+          </div>
+        </div>
+
+        <div class="progress-container">
+          <div class="progress-bar" id="progressBar" style="width:0%;"></div>
+        </div>
+
+        <div class="log-container" id="logContainer">
+          <div class="log-entry text-muted"><i class="fas fa-circle-notch fa-spin me-2"></i>Ready...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="notification" class="notification-toast"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
